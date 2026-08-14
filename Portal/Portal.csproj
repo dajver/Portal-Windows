@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Portal</RootNamespace>
+    <AssemblyName>Portal</AssemblyName>
+    <ApplicationIcon>Assets\Portal.ico</ApplicationIcon>
+    <!-- Allows building the Windows-targeted app from macOS/Linux. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <Company>Gleb Kravchenko</Company>
+    <Authors>Gleb Kravchenko</Authors>
+    <Product>Portal</Product>
+    <AssemblyTitle>Portal</AssemblyTitle>
+    <Copyright>© 2026 Gleb Kravchenko</Copyright>
+    <Description>Cast your Android device's screen to a window on your PC.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Portal.ico" />
+  </ItemGroup>
+
+</Project>
