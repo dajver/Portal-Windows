@@ -43,7 +43,7 @@ if [ -f "$SCANNER" ]; then cp "$SCANNER" "$OUT/libexec/gstreamer-1.0/"; fi
 # only what comes from MSYS2 - system DLLs stay with Windows.
 echo "==> 4/4  Collecting dependent DLLs"
 find "$OUT" -type f \( -name '*.exe' -o -name '*.dll' \) -print0 \
-    | xargs -0 ntldd -R 2>/dev/null \
+    | { xargs -0 ntldd -R 2>/dev/null || true; } \
     | sed -n 's/.*=> \(.*\) (0x.*/\1/p' | sort -u \
     | while IFS= read -r dll; do
         dll="$(cygpath -u "$dll")"

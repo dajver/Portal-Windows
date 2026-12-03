@@ -24,4 +24,7 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 # Bundle adb/scrcpy/scrcpy-server next to the exe; the app prefers tools\.
 Copy-Item $toolsDir (Join-Path $distDir "tools") -Recurse -Force
 
+# The end-user instructions that travel with the folder.
+Copy-Item (Join-Path $repoRoot "packaging\README.txt") $distDir -Force
+
 Write-Host "Done: $distDir\Portal.exe"

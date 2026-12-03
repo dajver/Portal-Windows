@@ -28,6 +28,9 @@ at `~/ios/portal` (SwiftUI); keep behavior and UI in sync when practical.
   UxPlay from source and stages it with its GStreamer runtime into `tools/uxplay`
   (`bin\`, `lib\gstreamer-1.0\`, `libexec\`). Gitignored — hundreds of MB.
 - `scripts/publish.ps1` — self-contained publish → copies `tools/` → `dist/Portal`.
+- `packaging/README.txt` — end-user instructions copied into the package.
+- `.github/workflows/build.yml` — builds the complete package (incl. UxPlay) on
+  a Windows runner and uploads it as the `Portal-win64` artifact.
 
 Tool lookup prefers `tools\` next to the exe (self-contained builds), then
 winget/scoop/chocolatey/Program Files, the Android SDK (`%LOCALAPPDATA%\Android\Sdk`,

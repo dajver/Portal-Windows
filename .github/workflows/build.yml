@@ -1,0 +1,56 @@
+# Builds the full self-contained Windows package - app + scrcpy/adb + UxPlay -
+# and uploads it as the "Portal-win64" artifact. UxPlay can only be compiled on
+# Windows (MSYS2), so this is the way to get a complete build without a PC.
+name: Build Windows package
+
+on:
+  push:
+    branches: [main, ios-airplay-mirroring]
+  workflow_dispatch:
+    inputs:
+      uxplay_ref:
+        description: UxPlay branch or tag to build
+        default: master
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      # Reuse the MSYS2 that ships on the runner, with a fresh package database.
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          release: false
+          update: true
+
+      - name: Build UxPlay
+        shell: pwsh
+        run: ./scripts/build_uxplay.ps1 -Ref "${{ inputs.uxplay_ref || 'master' }}" -MsysRoot "${{ steps.msys2.outputs.msys2-location }}"
+
+      - name: Publish Portal
+        shell: pwsh
+        run: ./scripts/publish.ps1
+
+      - name: Check the package is complete
+        shell: pwsh
+        run: |
+          foreach ($f in "Portal.exe", "README.txt", "tools\scrcpy.exe", "tools\adb.exe", "tools\uxplay\bin\uxplay.exe") {
+            if (-not (Test-Path "dist\Portal\$f")) { throw "Missing from package: $f" }
+          }
+          & dist\Portal\tools\uxplay\bin\uxplay.exe -v
+          "{0:N0} MB" -f ((Get-ChildItem dist\Portal -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+
+      # Upload dist\ (not dist\Portal) so the download unzips to a Portal folder.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Portal-win64
+          path: dist
+          if-no-files-found: error
