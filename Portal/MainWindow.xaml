@@ -3,11 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Portal"
         Title="Portal"
-        Width="440" Height="420"
+        Width="440" Height="450"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
         Background="#FFF5F5F7"
         FontFamily="Segoe UI">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
     <StackPanel Margin="24">
 
         <!-- Header -->
@@ -18,7 +21,7 @@
                        Foreground="{StaticResource AccentBrush}" Margin="0,0,12,0" />
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="Portal" FontSize="20" FontWeight="Bold" />
-                <TextBlock Text="Cast your Android screen to the PC"
+                <TextBlock Text="Cast your Android or iOS screen to the PC"
                            FontSize="13" Foreground="{StaticResource SecondaryTextBrush}" />
             </StackPanel>
         </DockPanel>
@@ -34,9 +37,8 @@
                             IsEnabled="{Binding IsNotCasting}"
                             Width="30" Height="26" Margin="8,0,0,0"
                             FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" />
-                    <ComboBox ItemsSource="{Binding Devices}"
-                              SelectedValue="{Binding SelectedSerial}"
-                              SelectedValuePath="Serial"
+                    <ComboBox ItemsSource="{Binding Targets}"
+                              SelectedItem="{Binding SelectedTarget}"
                               DisplayMemberPath="Label"
                               IsEnabled="{Binding IsNotCasting}"
                               VerticalContentAlignment="Center" Height="26" />
@@ -45,12 +47,18 @@
                 <Separator Margin="0,12" Background="#FFE2E2E6" />
 
                 <StackPanel IsEnabled="{Binding IsNotCasting}">
-                    <CheckBox Content="Keep device awake while casting"
-                              IsChecked="{Binding StayAwake}" Margin="0,0,0,8" />
-                    <CheckBox Content="Turn the device screen off"
-                              IsChecked="{Binding TurnScreenOff}" Margin="0,0,0,8" />
+                    <!-- scrcpy-only options -->
+                    <StackPanel Visibility="{Binding IsAndroidSelected, Converter={StaticResource BoolToVisibility}}">
+                        <CheckBox Content="Keep device awake while casting"
+                                  IsChecked="{Binding Android.StayAwake}" Margin="0,0,0,8" />
+                        <CheckBox Content="Turn the device screen off"
+                                  IsChecked="{Binding Android.TurnScreenOff}" Margin="0,0,0,8" />
+                    </StackPanel>
+                    <CheckBox Content="Play device audio on the PC"
+                              IsChecked="{Binding AirPlay.PlayAudio}" Margin="0,0,0,8"
+                              Visibility="{Binding IsAirPlaySelected, Converter={StaticResource BoolToVisibility}}" />
                     <CheckBox Content="Open in fullscreen"
-                              IsChecked="{Binding Fullscreen}" />
+                              IsChecked="{Binding Android.Fullscreen}" />
                 </StackPanel>
             </StackPanel>
         </Border>

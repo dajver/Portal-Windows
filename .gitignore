@@ -1,3 +1,5 @@
 bin/
 obj/
 dist/
+# Built locally by scripts/build_uxplay.ps1 (hundreds of MB of GStreamer DLLs).
+tools/uxplay/

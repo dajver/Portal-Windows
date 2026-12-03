@@ -228,7 +228,7 @@ public sealed class ScreenCaster : INotifyPropertyChanged
 
     // MARK: Helpers
 
-    private static string? Locate(string name, string[] candidates)
+    internal static string? Locate(string name, string[] candidates)
     {
         foreach (var path in candidates)
         {
