@@ -19,7 +19,7 @@
     <Product>Portal</Product>
     <AssemblyTitle>Portal</AssemblyTitle>
     <Copyright>© 2026 Gleb Kravchenko</Copyright>
-    <Description>Cast your Android device's screen to a window on your PC.</Description>
+    <Description>Cast your Android or iOS device's screen to a window on your PC.</Description>
   </PropertyGroup>
 
   <ItemGroup>

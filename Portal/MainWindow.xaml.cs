@@ -9,24 +9,24 @@ namespace Portal;
 
 public partial class MainWindow : Window
 {
-    private readonly ScreenCaster _caster = new();
+    private readonly MainViewModel _model = new();
 
     public MainWindow()
     {
         InitializeComponent();
-        DataContext = _caster;
-        Loaded += async (_, _) => await _caster.RefreshDevicesAsync();
+        DataContext = _model;
+        Loaded += async (_, _) => await _model.RefreshDevicesAsync();
     }
 
     private async void RefreshClicked(object sender, RoutedEventArgs e) =>
-        await _caster.RefreshDevicesAsync();
+        await _model.RefreshDevicesAsync();
 
     private void CastClicked(object sender, RoutedEventArgs e) =>
-        _caster.Toggle();
+        _model.Toggle();
 
     protected override void OnClosed(EventArgs e)
     {
-        _caster.Stop();
+        _model.Stop();
         base.OnClosed(e);
     }
 }

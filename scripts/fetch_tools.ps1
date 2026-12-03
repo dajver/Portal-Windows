@@ -22,8 +22,10 @@ Expand-Archive $zipPath -DestinationPath $extractDir
 
 # The zip contains a single scrcpy-win64-vX.Y folder; flatten it into tools/.
 $inner = Get-ChildItem $extractDir -Directory | Select-Object -First 1
-if (Test-Path $toolsDir) { Remove-Item $toolsDir -Recurse -Force }
-Move-Item $inner.FullName $toolsDir
+# Keep tools\uxplay (built separately by build_uxplay.ps1) across refreshes.
+New-Item $toolsDir -ItemType Directory -Force | Out-Null
+Get-ChildItem $toolsDir -Force | Where-Object { $_.Name -ne "uxplay" } | Remove-Item -Recurse -Force
+Get-ChildItem $inner.FullName -Force | Move-Item -Destination $toolsDir
 
 Remove-Item $zipPath, $extractDir -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host "Tools installed to $toolsDir ($($release.tag_name))"
