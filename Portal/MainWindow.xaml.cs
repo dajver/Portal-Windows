@@ -26,7 +26,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        _model.Stop();
+        _model.Shutdown();
         base.OnClosed(e);
     }
 }

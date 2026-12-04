@@ -58,6 +58,11 @@ built and an iPhone/iPad on the same Wi-Fi.
   Windows.
 - `CreateNoWindow = true` when launching scrcpy — otherwise a console window
   pops up alongside the mirror window.
+- On exit, `MainViewModel.Shutdown()` stops the receiver and runs
+  `adb kill-server` — but only if no adb was running when Portal started (other
+  tools such as Android Studio share that server). The receiver is started
+  *before* the first adb query and never after shutdown: a cold adb server takes
+  seconds, and a window closed meanwhile used to leave an orphaned uxplay.exe.
 - `Stop()` tries `CloseMainWindow()` first (graceful, lets scrcpy restore the
   device screen state) and falls back to `Kill(entireProcessTree: true)`.
 - `Assets/Portal.ico` is generated from the Mac app's icon PNGs (PNG-compressed

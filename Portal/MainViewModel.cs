@@ -35,6 +35,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private List<CastTarget> _targets = [IosTarget];
     private CastTarget _selected = IosTarget;
     private bool _loaded;
+    private bool _shutDown;
     private string? _usbAddress = AirPlayReceiver.UsbTetherAddress();
 
     public MainViewModel()
@@ -111,7 +112,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public async Task RefreshDevicesAsync()
     {
+        // Start the receiver with the app so the device only has to pick "Portal".
+        // Before the adb query: a cold adb server takes seconds to come up.
+        if (!_loaded) StartReceiver();
+
         await Android.RefreshDevicesAsync();
+        if (_shutDown) return; // window closed while adb was answering
         _usbAddress = AirPlayReceiver.UsbTetherAddress();
 
         var targets = Android.Devices.Select(d => new CastTarget(d.Label, d)).ToList();
@@ -124,9 +130,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _selected = IsUsbConnected ? IosTarget : targets[0];
         }
         if (_selected.Device is not null) Android.SelectedSerial = _selected.Device.Serial;
-
-        // Start the receiver with the app so the device only has to pick "Portal".
-        if (!_loaded) StartReceiver();
         _loaded = true;
         RaiseAll();
     }
@@ -143,15 +146,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    public void Stop()
+    /// App exit: close the mirror windows, the receiver and the adb server.
+    public void Shutdown()
     {
-        Android.Stop();
+        _shutDown = true;
         AirPlay.Stop();
+        Android.Shutdown();
     }
 
     // The firewall rule covers every profile (USB tether and Public Wi-Fi alike);
     // it is added once, with a UAC prompt, and found on later launches.
-    private void StartReceiver() => AirPlay.Start(Android.Fullscreen, viaUsb: true);
+    private void StartReceiver()
+    {
+        if (!_shutDown) AirPlay.Start(Android.Fullscreen, viaUsb: true);
+    }
 
     /// Options are command-line flags, so apply a change by restarting the receiver.
     private void RestartReceiver()

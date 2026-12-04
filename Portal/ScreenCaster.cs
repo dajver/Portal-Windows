@@ -38,6 +38,11 @@ public sealed class ScreenCaster : INotifyPropertyChanged
     private readonly string? _bundledServerPath;
     private Process? _scrcpy;
 
+    // adb leaves a background server running after `adb devices`/scrcpy. Portal
+    // stops it on exit, unless it was already running before Portal started
+    // (another tool, e.g. Android Studio, may be using it).
+    private readonly bool _adbServerWasRunning = Process.GetProcessesByName("adb").Length > 0;
+
     public string ToolStatus { get; }
 
     public ScreenCaster()
@@ -224,6 +229,21 @@ public sealed class ScreenCaster : INotifyPropertyChanged
     public void Toggle()
     {
         if (IsCasting) Stop(); else Start();
+    }
+
+    /// App exit: stop casting and shut down the adb server Portal started.
+    public void Shutdown()
+    {
+        Stop();
+        if (_adbPath is null || _adbServerWasRunning) return;
+        try
+        {
+            var psi = new ProcessStartInfo(_adbPath) { UseShellExecute = false, CreateNoWindow = true };
+            psi.ArgumentList.Add("kill-server");
+            using var proc = Process.Start(psi);
+            proc?.WaitForExit(3000);
+        }
+        catch { /* exiting anyway */ }
     }
 
     // MARK: Helpers
