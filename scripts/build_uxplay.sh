@@ -28,7 +28,10 @@ echo "==> 2/4  Building UxPlay ($REF)"
 rm -rf "$WORK"
 git clone --depth 1 --branch "$REF" https://github.com/FDH2/UxPlay "$WORK/src"
 COMMIT="$(git -C "$WORK/src" rev-parse HEAD)"
-cmake -G Ninja -S "$WORK/src" -B "$WORK/build"
+# NO_MARCH_NATIVE: UxPlay defaults to -march=native, which tunes the binary to
+# the build machine's CPU. A CI-built copy then dies with 0xC000001D (illegal
+# instruction) on PCs lacking those instructions (e.g. Intel N-series).
+cmake -G Ninja -S "$WORK/src" -B "$WORK/build" -DNO_MARCH_NATIVE=ON
 ninja -C "$WORK/build"
 
 echo "==> 3/4  Staging into $OUT"

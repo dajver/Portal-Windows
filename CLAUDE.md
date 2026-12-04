@@ -94,6 +94,10 @@ built and an iPhone/iPad on the same Wi-Fi.
   GStreamer to it via `GST_PLUGIN_SYSTEM_PATH_1_0` / `GST_PLUGIN_SCANNER_1_0` /
   `GST_REGISTRY_1_0` and prepends its `bin\` to `PATH`; without that, another
   GStreamer install on the PC can shadow its plugins.
+- **UxPlay must be built with `-DNO_MARCH_NATIVE=ON`** (set in
+  `build_uxplay.sh`). Its default `-march=native` made the GitHub Actions build
+  crash with 0xC000001D (illegal instruction) ~10 s after start on an Intel
+  i3-N305 — after the UI already showed "Ready", so short smoke tests miss it.
 - UxPlay is passed `-vs d3d11videosink` explicitly: its `-fs` flag and Alt+Enter
   fullscreen toggle only work with the D3D11 sink, not `autovideosink`.
 - `AirPlayReceiver.Stop()` kills the process outright — UxPlay is a console
