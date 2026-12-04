@@ -13,9 +13,9 @@ the macOS Portal app.
 
 - **One-click mirroring** — pick a connected device and press **Cast**.
 - **Full control** — tap, swipe, type, and use the phone from your PC (via scrcpy).
-- **iPhone & iPad mirroring** — Portal acts as an AirPlay receiver: press
-  **Cast**, then pick "Portal" under Screen Mirroring on the device (view-only,
-  over Wi‑Fi, via [UxPlay](https://github.com/FDH2/UxPlay)).
+- **iPhone & iPad mirroring** — Portal runs an AirPlay receiver from the moment
+  it opens: just pick "Portal" under Screen Mirroring on the device (view-only,
+  over Wi‑Fi or USB, via [UxPlay](https://github.com/FDH2/UxPlay)).
 - **Live device list** — detects everything `adb` sees; refreshes on demand.
 - **Options** — keep the device awake, turn the device screen off while casting,
   or open the mirror in fullscreen.
@@ -97,7 +97,12 @@ records the exact source commit — keep it in anything you redistribute.
 
 ## Notes & limitations
 
-- **iOS mirroring is view-only and Wi‑Fi only.** iOS offers no way to send
+- **iOS over USB** works by running AirPlay over the cable: install the
+  "Apple Devices" app (for Apple's USB driver), plug in the iPhone/iPad, turn on
+  Settings → Personal Hotspot, then pick "Portal" under Screen Mirroring.
+  Personal Hotspot must be offered by your carrier plan. The first launch asks
+  once for admin rights to allow the receiver through Windows Firewall.
+- **iOS mirroring is view-only.** iOS offers no way to send
   input back, and DRM-protected video shows as black. If "Portal" does not
   appear on the device, it is almost always Windows Firewall or a Public
   network profile.

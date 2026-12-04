@@ -71,6 +71,21 @@ built and an iPhone/iPad on the same Wi-Fi.
   Center → Screen Mirroring → "Portal"). That is why the picker has a fixed
   "iPhone / iPad (AirPlay)" entry instead of discovered iOS devices, and why
   "casting" for iOS means "receiver running", not "a device is connected".
+- **The AirPlay receiver is always on**: `MainViewModel` starts UxPlay when the
+  app loads (and restarts it when audio/fullscreen change), so mirroring is just
+  Control Center → Screen Mirroring on the device. One "iPhone / iPad" picker
+  entry covers Wi-Fi and USB — UxPlay listens on every interface. Android casting
+  runs independently alongside it (`CanChangeTarget` only locks during scrcpy).
+- **"iOS over USB" is still AirPlay**, run over the Personal Hotspot USB tether:
+  Apple's driver (Apple Devices app / iTunes) exposes an "Apple Mobile Device
+  Ethernet" adapter, which `AirPlayReceiver.UsbTetherAddress()` detects. That
+  network is usually classed Public, so the receiver's first start adds an
+  inbound allow rule for uxplay.exe on all profiles (one UAC prompt) — which also
+  makes Wi-Fi work on a Public network. Do not swap this for a raw
+  USB capture hack (quicktime_video_hack + Zadig/WinUSB) — it replaces Apple's
+  driver and breaks on new iOS releases.
+- UxPlay's stdout/stderr go to `%LOCALAPPDATA%\Portal\uxplay.log`; the last
+  line is shown if it exits unexpectedly.
 - **UxPlay has no official Windows binary** — it must be built with MSYS2
   (`build_uxplay.ps1`). Do not swap in a community prebuilt. The default ref is
   `master` (1.74+) because it has a built-in mDNS responder; tags ≤ v1.73.x

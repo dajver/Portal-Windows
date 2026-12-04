@@ -45,23 +45,29 @@ USING IT
 - Press Stop, or just close the mirror window.
 
 
-IPHONE / IPAD (AIRPLAY)
------------------------
-Works over Wi-Fi, not USB. The PC and the device must be on the SAME
-Wi-Fi network.
+IPHONE / IPAD
+-------------
+Portal is ready for iPhones/iPads as soon as it opens. The first time,
+Windows asks for admin permission to allow Portal through the firewall -
+click Yes.
 
-1. Pick "iPhone / iPad (AirPlay)" in the dropdown and press Cast.
-2. The first time, Windows Firewall asks about uxplay.exe - click ALLOW.
-3. On the iPhone/iPad: open Control Center -> Screen Mirroring -> "Portal".
-4. The mirror window opens. It is VIEW ONLY - you cannot control the
-   device from the PC.
-5. To finish: stop mirroring on the device, and press Stop Casting.
+Over Wi-Fi: the PC and the device must be on the SAME Wi-Fi network
+(Personal Hotspot OFF on the device).
+
+Over USB (one-time setup):
+  - Install "Apple Mobile Device Support" (winget install
+    Apple.AppleMobileDeviceSupport) or iTunes - Apple's USB driver.
+  - Plug the device in, tap "Trust", turn on Settings -> Personal Hotspot.
+    (Your carrier plan must allow hotspot.) Portal shows "Ready over USB".
+
+Then on the iPhone/iPad: Control Center -> Screen Mirroring -> "Portal".
+The mirror window opens. It is VIEW ONLY. To finish, stop mirroring on the
+device.
 
 If "Portal" does not show up on the device:
-- Windows network must be Private, not Public
-  (Settings -> Network & internet -> your Wi-Fi -> Private network).
-- Allow uxplay.exe in Windows Firewall (it is in tools\uxplay\bin).
+- Make sure Portal is open and the status says "Ready".
 - Guest Wi-Fi / "client isolation" on the router blocks it.
+- Over USB: re-toggle Personal Hotspot and re-plug the cable.
 
 If the app says iOS mirroring needs UxPlay, this copy was packaged
 without the tools\uxplay folder and can only mirror Android.
