@@ -6,12 +6,19 @@
 //  subprocess (Windows has no USB screen-capture path for iOS like the Mac).
 //  While it runs, the PC shows up as "Portal" under Screen Mirroring in the
 //  device's Control Center; UxPlay opens the mirror window when it connects.
-//  View-only, Wi-Fi only.
+//  View-only.
+//
+//  Over USB: with Personal Hotspot on and the device plugged in, Apple's driver
+//  (from the Apple Devices app / iTunes) adds an "Apple Mobile Device Ethernet"
+//  network adapter. AirPlay then runs over that cable link instead of Wi-Fi —
+//  the same receiver, just a different network path.
 //
 
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 
 namespace Portal;
@@ -25,6 +32,7 @@ public sealed class AirPlayReceiver : INotifyPropertyChanged
 
     private readonly string? _uxplayPath;
     private Process? _uxplay;
+    private Action? _closeLog;
     private bool _playAudio = true;
     private string? _error;
 
@@ -45,14 +53,82 @@ public sealed class AirPlayReceiver : INotifyPropertyChanged
 
     public bool PlayAudio { get => _playAudio; set { _playAudio = value; OnChanged(); } }
 
-    public void Start(bool fullscreen)
+    /// UxPlay's console output, kept for diagnosing a receiver that fails or is never seen.
+    public static string LogPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Portal", "uxplay.log");
+
+    // MARK: USB (Personal Hotspot over the cable)
+
+    private const string FirewallRuleName = "Portal AirPlay receiver (UxPlay)";
+
+    /// The PC's IPv4 address on the iPhone/iPad USB tether, or null when no device
+    /// is plugged in with Personal Hotspot on (or Apple's USB driver is missing).
+    public static string? UsbTetherAddress()
+    {
+        try
+        {
+            foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (nic.OperationalStatus != OperationalStatus.Up) continue;
+                if (!nic.Description.Contains("Apple Mobile Device Ethernet", StringComparison.OrdinalIgnoreCase)) continue;
+                var ip = nic.GetIPProperties().UnicastAddresses
+                    .FirstOrDefault(a => a.Address.AddressFamily == AddressFamily.InterNetwork);
+                if (ip is not null) return ip.Address.ToString();
+            }
+        }
+        catch (NetworkInformationException) { }
+        return null;
+    }
+
+    /// Whether an inbound allow rule exists for this uxplay.exe on every profile.
+    /// The USB tether network is usually classed Public, which the default
+    /// first-run firewall prompt (Private only) does not cover.
+    private bool FirewallRuleExists()
+    {
+        var output = Run("netsh", $"advfirewall firewall show rule name=\"{FirewallRuleName}\" verbose");
+        return output is not null && _uxplayPath is not null &&
+               output.Contains(_uxplayPath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// Adds (or re-points) the firewall rule. Shows a UAC prompt; false if declined.
+    private bool AddFirewallRule()
+    {
+        var cmd =
+            $"netsh advfirewall firewall delete rule name=\"{FirewallRuleName}\" >nul & " +
+            $"netsh advfirewall firewall add rule name=\"{FirewallRuleName}\" dir=in action=allow " +
+            $"program=\"{_uxplayPath}\" enable=yes profile=any";
+        try
+        {
+            using var proc = Process.Start(new ProcessStartInfo("cmd.exe", $"/c {cmd}")
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = ProcessWindowStyle.Hidden,
+            });
+            proc?.WaitForExit();
+            return proc?.ExitCode == 0;
+        }
+        catch (Win32Exception) { return false; } // UAC declined
+    }
+
+    // MARK: Lifecycle
+
+    public void Start(bool fullscreen, bool viaUsb = false)
     {
         if (_uxplayPath is null || _uxplay is not null) return;
+
+        string? warning = null;
+        if (viaUsb && !FirewallRuleExists() && !AddFirewallRule())
+        {
+            warning = "Windows Firewall was not updated, so the device may not see “Portal” over USB.";
+        }
 
         var psi = new ProcessStartInfo(_uxplayPath)
         {
             UseShellExecute = false,
             CreateNoWindow = true, // UxPlay opens its own mirror window; hide the console
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
         };
         psi.ArgumentList.Add("-n");
         psi.ArgumentList.Add(ServerName);
@@ -86,27 +162,76 @@ public sealed class AirPlayReceiver : INotifyPropertyChanged
         }
 
         var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
+
+        // Tee UxPlay's output to a log; remember the last line for error messages.
+        Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
+        StreamWriter log;
+        try { log = new StreamWriter(LogPath, append: false) { AutoFlush = true }; }
+        catch (IOException) { log = StreamWriter.Null; }
+        var logLock = new object();
+        _closeLog = () => { lock (logLock) log.Dispose(); };
+        string? lastLine = null;
+        DataReceivedEventHandler onLine = (_, e) =>
+        {
+            if (string.IsNullOrWhiteSpace(e.Data)) return;
+            lock (logLock)
+            {
+                lastLine = e.Data.Trim();
+                try { log.WriteLine(e.Data); } catch (ObjectDisposedException) { }
+            }
+        };
+        proc.OutputDataReceived += onLine;
+        proc.ErrorDataReceived += onLine;
+
         // UxPlay runs until we stop it, so exiting by itself is always a failure
         // (missing DLL, ports in use, ...).
-        proc.Exited += (_, _) => System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+        proc.Exited += (_, _) =>
         {
-            if (!ReferenceEquals(_uxplay, proc)) return;
-            _uxplay = null;
-            _error = $"The AirPlay receiver stopped unexpectedly (exit code {proc.ExitCode}).";
-            OnStateChanged();
-        });
+            proc.WaitForExit(); // drain the output readers
+            string? detail;
+            lock (logLock) { detail = lastLine; log.Dispose(); }
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                if (!ReferenceEquals(_uxplay, proc)) return;
+                _uxplay = null;
+                _error = $"The AirPlay receiver stopped unexpectedly (exit code {proc.ExitCode})" +
+                         (detail is null ? "." : $": {detail}") + $" Log: {LogPath}";
+                OnStateChanged();
+            });
+        };
 
         try
         {
-            _error = null;
+            _error = warning;
             proc.Start();
+            proc.BeginOutputReadLine();
+            proc.BeginErrorReadLine();
             _uxplay = proc;
         }
         catch (Exception ex)
         {
+            log.Dispose();
             _error = $"Failed to launch UxPlay: {ex.Message}";
         }
         OnStateChanged();
+    }
+
+    private static string? Run(string fileName, string arguments)
+    {
+        try
+        {
+            using var proc = Process.Start(new ProcessStartInfo(fileName, arguments)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+            });
+            if (proc is null) return null;
+            var output = proc.StandardOutput.ReadToEnd();
+            proc.WaitForExit();
+            return proc.ExitCode == 0 ? output : null;
+        }
+        catch { return null; }
     }
 
     public void Stop()
@@ -120,6 +245,8 @@ public sealed class AirPlayReceiver : INotifyPropertyChanged
             if (!proc.HasExited) proc.Kill(entireProcessTree: true);
         }
         catch (InvalidOperationException) { /* already exited */ }
+        _closeLog?.Invoke();
+        _closeLog = null;
         OnStateChanged();
     }
 

@@ -34,19 +34,19 @@
                     <TextBlock Text="Device" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <Button x:Name="RefreshButton" DockPanel.Dock="Right"
                             Click="RefreshClicked" ToolTip="Refresh device list"
-                            IsEnabled="{Binding IsNotCasting}"
+                            IsEnabled="{Binding CanChangeTarget}"
                             Width="30" Height="26" Margin="8,0,0,0"
                             FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" />
                     <ComboBox ItemsSource="{Binding Targets}"
                               SelectedItem="{Binding SelectedTarget}"
                               DisplayMemberPath="Label"
-                              IsEnabled="{Binding IsNotCasting}"
+                              IsEnabled="{Binding CanChangeTarget}"
                               VerticalContentAlignment="Center" Height="26" />
                 </DockPanel>
 
                 <Separator Margin="0,12" Background="#FFE2E2E6" />
 
-                <StackPanel IsEnabled="{Binding IsNotCasting}">
+                <StackPanel IsEnabled="{Binding CanChangeTarget}">
                     <!-- scrcpy-only options -->
                     <StackPanel Visibility="{Binding IsAndroidSelected, Converter={StaticResource BoolToVisibility}}">
                         <CheckBox Content="Keep device awake while casting"
@@ -97,6 +97,13 @@
                                 <DataTrigger Binding="{Binding IsCasting}" Value="True">
                                     <Setter Property="Text" Value="Stop Casting" />
                                 </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsAirPlaySelected}" Value="True" />
+                                        <Condition Binding="{Binding IsCasting}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Text" Value="Turn Receiver Off" />
+                                </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
                     </TextBlock.Style>
